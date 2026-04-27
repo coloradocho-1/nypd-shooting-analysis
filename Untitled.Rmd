@@ -1,0 +1,77 @@
+---
+title: "NYPD Shooting Incident Analysis"
+output: html_document
+date: "2026-04-22"
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+```
+
+## 1. Introduction
+
+This analysis explores patterns in NYPD shooting incidents, focusing on trends over time, differences across boroughs, and factors related to fatal outcomes.
+
+## 2. Data Import & Cleaning
+
+```{r}
+df <- read_csv("ARCHIVED_NYPD_Shooting_Incident_Data__Historic_.csv",
+               col_types = cols(OCCUR_DATE = col_character()))
+
+df <- df %>%
+  mutate(
+    OCCUR_DATE = as.Date(OCCUR_DATE, format = "%m/%d/%Y"),
+    year = lubridate::year(OCCUR_DATE)
+  )
+```
+
+The OCCUR_DATE variable was converted into a proper date format to enable time-based analysis.
+
+## 3. Exploratory Data Analysis
+
+### 3.1 Yearly Trend
+
+```{r}
+df %>%
+  drop_na(year) %>%
+  count(year) %>%
+  ggplot(aes(x = year, y = n)) +
+  geom_line()
+```
+
+Shooting incidents vary over time.
+
+### 3.2 Borough Distribution
+
+```{r}
+df %>%
+  count(BORO) %>%
+  ggplot(aes(x = BORO, y = n)) +
+  geom_col()
+```
+
+Shooting incidents differ across boroughs.
+
+## 4. Modeling
+
+```{r}
+model_df <- df %>%
+  select(STATISTICAL_MURDER_FLAG, BORO, VIC_SEX) %>%
+  drop_na()
+
+model <- glm(STATISTICAL_MURDER_FLAG ~ BORO + VIC_SEX,
+             data = model_df,
+             family = "binomial")
+
+summary(model)
+```
+
+Most variables were not statistically significant, indicating limited explanatory power.
+
+## 5. Bias & Limitations
+
+This dataset includes only reported incidents and may exclude unreported cases. It also contains missing values and does not include all relevant factors.
+
+## 6. Conclusion
+
+This analysis identified temporal and regional patterns in shooting incidents. It also highlighted the importance of proper data preprocessing, especially when handling date formats.
